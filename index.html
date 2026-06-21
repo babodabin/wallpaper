@@ -8,22 +8,23 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   :root{ --bg:#0c0a10; --dim:#7a7486; --line:rgba(255,255,255,0.09); }
-  html,body{height:100%;background:var(--bg);color:#ece8f2;font-family:'Space Grotesk',sans-serif;}
-  body{display:flex;flex-direction:column;min-height:100%;padding-top:env(safe-area-inset-top);}
-  header{padding:calc(env(safe-area-inset-top) + 8px) 20px 10px;}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:#ece8f2;font-family:'Space Grotesk',sans-serif;}
+  body{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top);}
+  #top{flex:0 0 auto;background:var(--bg);z-index:20;}
+  header{padding:14px 20px 8px;}
   h1{font-family:'Gowun Batang',serif;font-size:24px;font-weight:700;letter-spacing:0.04em;}
   h1 .en{font-family:'Space Grotesk';font-size:9px;font-weight:500;letter-spacing:0.34em;
     color:var(--dim);text-transform:uppercase;margin-left:8px;}
   .sub{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5;}
-  #cats{display:flex;gap:7px;overflow-x:auto;padding:10px 20px 10px;scrollbar-width:none;
-    position:sticky;top:0;z-index:20;background:var(--bg);
-    border-bottom:1px solid rgba(255,255,255,0.05);}
+  #cats{display:flex;gap:7px;overflow-x:auto;padding:10px 20px 12px;scrollbar-width:none;
+    border-bottom:1px solid rgba(255,255,255,0.06);}
   #cats::-webkit-scrollbar{display:none;}
   .cat{flex:0 0 auto;font-size:12.5px;letter-spacing:0.04em;color:var(--dim);
     padding:8px 14px;border-radius:20px;border:1px solid var(--line);
     background:rgba(255,255,255,0.03);cursor:pointer;white-space:nowrap;}
   .cat.active{color:#0c0a10;background:#ece8f2;border-color:#ece8f2;font-weight:600;}
-  #grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 20px 30px;flex:1;}
+  #scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  #grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 20px calc(30px + env(safe-area-inset-bottom));}
   .card{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;cursor:pointer;
     box-shadow:0 8px 24px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.05);}
   .card canvas{position:absolute;inset:0;width:100%;height:100%;}
@@ -55,12 +56,16 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>물듦<span class="en">Muldeum</span></h1>
-  <div class="sub">색과 풍경에 마음을 담은 배경화면. 마음에 드는 걸 골라 저장하세요.</div>
-</header>
-<div id="cats"></div>
-<div id="grid"></div>
+<div id="top">
+  <header>
+    <h1>물듦<span class="en">Muldeum</span></h1>
+    <div class="sub">색에 마음을 담은 배경화면. 마음에 드는 걸 골라 저장하세요.</div>
+  </header>
+  <div id="cats"></div>
+</div>
+<div id="scroll">
+  <div id="grid"></div>
+</div>
 
 <div id="modal">
   <button id="mClose">×</button>
