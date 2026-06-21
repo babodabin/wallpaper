@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>물듦 — 배경화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  :root{ --bg:#0c0a10; --dim:#7a7486; --line:rgba(255,255,255,0.09); }
+  html,body{height:100%;background:var(--bg);color:#ece8f2;font-family:'Space Grotesk',sans-serif;}
+  body{display:flex;flex-direction:column;min-height:100%;padding-top:env(safe-area-inset-top);}
+  header{padding:calc(env(safe-area-inset-top) + 8px) 20px 10px;}
+  h1{font-family:'Gowun Batang',serif;font-size:24px;font-weight:700;letter-spacing:0.04em;}
+  h1 .en{font-family:'Space Grotesk';font-size:9px;font-weight:500;letter-spacing:0.34em;
+    color:var(--dim);text-transform:uppercase;margin-left:8px;}
+  .sub{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5;}
+  #cats{display:flex;gap:7px;overflow-x:auto;padding:10px 20px 10px;scrollbar-width:none;
+    position:sticky;top:0;z-index:20;background:var(--bg);
+    border-bottom:1px solid rgba(255,255,255,0.05);}
+  #cats::-webkit-scrollbar{display:none;}
+  .cat{flex:0 0 auto;font-size:12.5px;letter-spacing:0.04em;color:var(--dim);
+    padding:8px 14px;border-radius:20px;border:1px solid var(--line);
+    background:rgba(255,255,255,0.03);cursor:pointer;white-space:nowrap;}
+  .cat.active{color:#0c0a10;background:#ece8f2;border-color:#ece8f2;font-weight:600;}
+  #grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 20px 30px;flex:1;}
+  .card{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;cursor:pointer;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.05);}
+  .card canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .card .meta{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 11px;
+    background:linear-gradient(to top,rgba(0,0,0,0.55),transparent);}
+  .card .nm{font-family:'Gowun Batang',serif;font-size:15px;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,0.5);}
+  .card .ds{font-size:9.5px;color:rgba(255,255,255,0.78);margin-top:2px;text-shadow:0 1px 6px rgba(0,0,0,0.6);letter-spacing:0.01em;}
+  #modal{position:fixed;inset:0;z-index:50;background:rgba(8,6,12,0.92);backdrop-filter:blur(8px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;
+    padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:calc(env(safe-area-inset-bottom) + 24px);}
+  #modal.show{display:flex;}
+  #mPreview{position:relative;height:min(58vh,540px);aspect-ratio:9/19.5;border-radius:34px;
+    overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.06);}
+  #mPreview canvas{position:absolute;inset:0;width:100%;height:100%;}
+  #mClock{position:absolute;top:9%;left:0;right:0;text-align:center;pointer-events:none;
+    color:rgba(255,255,255,0.94);text-shadow:0 1px 12px rgba(0,0,0,0.3);}
+  #mClock .t{font-size:clamp(40px,9vw,54px);font-weight:500;line-height:1;}
+  #mClock .d{font-size:13px;margin-top:6px;opacity:0.9;}
+  #mInfo{text-align:center;}
+  #mName{font-family:'Gowun Batang',serif;font-size:22px;font-weight:700;}
+  #mDesc{font-size:13px;color:var(--dim);margin-top:5px;line-height:1.5;max-width:300px;}
+  #mActions{display:flex;gap:10px;width:100%;max-width:340px;}
+  .btn{flex:1;padding:14px;border-radius:13px;border:none;cursor:pointer;font-family:'Space Grotesk';font-size:15px;font-weight:600;}
+  .btn.primary{background:#ece8f2;color:#0c0a10;}
+  .btn.ghost{background:rgba(255,255,255,0.07);color:#ece8f2;border:1px solid var(--line);}
+  .btn:active{transform:translateY(1px);}
+  #mClose{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:18px;width:38px;height:38px;
+    border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid var(--line);color:#fff;font-size:20px;cursor:pointer;}
+</style>
+</head>
+<body>
+<header>
+  <h1>물듦<span class="en">Muldeum</span></h1>
+  <div class="sub">색과 풍경에 마음을 담은 배경화면. 마음에 드는 걸 골라 저장하세요.</div>
+</header>
+<div id="cats"></div>
+<div id="grid"></div>
+
+<div id="modal">
+  <button id="mClose">×</button>
+  <div id="mPreview"><canvas id="mCanvas"></canvas>
+    <div id="mClock"><div class="t" id="mClkT">9:41</div><div class="d" id="mClkD"></div></div>
+  </div>
+  <div id="mInfo"><div id="mName"></div><div id="mDesc"></div></div>
+  <div id="mActions">
+    <button class="btn ghost" id="mShuffle">다시 그리기</button>
+    <button class="btn primary" id="mSave">이미지 저장</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+// 시드 기반 난수 (배경마다 고정된 패턴 + shuffle로 갱신)
+function mulberry(seed){ return function(){ let t=seed+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+
+// ── 배경 정의 ──
+// type: 'grad'(그라데이션) | 'windows'(밤의 창문) | 'hill'(새벽 언덕) | 'estate'(무지개 단지) | 'solid'
+const WALLS=[
+  // 단색 (나카타니식)
+  {cat:'단색', type:'solid', nm:'완전한 검정', ds:'아무것도 없는 깊은 검정. 독을 숨기는 어둠.', c:'#000000'},
+  {cat:'단색', type:'solid', nm:'완전한 하양', ds:'티 없는 흰 여백. 가장 가벼운 화면.', c:'#ffffff'},
+  {cat:'단색', type:'solid', nm:'먹빛', ds:'아주 짙은 회색. 검정보다 부드러운 무채색.', c:'#15151a'},
+
+  // 올해의 색 (오리지널)
+  {cat:'올해의 색', type:'grad', nm:'담묵 로즈', ds:'2026년의 색. 먹을 머금은 장미빛, 차분한 다짐.',
+   c:['#3a2c3a','#7e5667','#c89099','#e7c4c0'], dir:115, grain:0.3, magic:true},
+  {cat:'올해의 색', type:'grad', nm:'안개 점토', ds:'비 갠 아침의 점토색. 단단하고 따뜻한 시작.',
+   c:['#4a4039','#8a7a66','#c4ad94'], dir:100, grain:0.5},
+
+  // 로파이 (lo-fi)
+  {cat:'로파이', type:'grad', nm:'강아지 발바닥', ds:'말랑한 분홍 젤리. 따뜻하고 포근한 분홍베이지.',
+   c:['#f3c9c2','#e8a89e','#d98a86','#c47b76'], dir:100, grain:0.55, rough:true},
+  {cat:'로파이', type:'grad', nm:'물', ds:'맑게 일렁이는 물빛. 청록에서 옅은 하늘로.',
+   c:['#1e6b6e','#3a9ba0','#7fc4c2','#cfe9e3'], dir:90, grain:0.4},
+  {cat:'로파이', type:'grad', nm:'오후 4시', ds:'나른한 햇살이 드는 방. 빛바랜 크림과 살구.',
+   c:['#e9d4a8','#e0b285','#c98f6e'], dir:115, grain:0.5, rough:true},
+  {cat:'로파이', type:'grad', nm:'카세트', ds:'오래된 테이프의 색. 탁한 갈색과 주황의 빈티지.',
+   c:['#3a2c20','#7a5238','#b07a4a','#d8a060'], dir:120, grain:0.6, rough:true},
+  {cat:'로파이', type:'grad', nm:'비 오는 창', ds:'흐린 날 유리 너머. 회청색의 잔잔함.',
+   c:['#454f57','#6f7d84','#a3afb2','#d2d8d6'], dir:95, grain:0.45},
+
+  // 질감 (거친 표면)
+  {cat:'질감', type:'grad', nm:'콘크리트', ds:'까칠한 회벽. 도시의 무심한 단단함.',
+   c:['#2c2c30','#54565c','#83858c'], dir:100, grain:0.95, rough:true},
+  {cat:'질감', type:'grad', nm:'시멘트', ds:'갓 바른 시멘트. 콘크리트보다 더 거친 흙빛 회색.',
+   c:['#6b6660','#928c83','#b8b0a4'], dir:105, grain:1.0, rough:true},
+  {cat:'질감', type:'grad', nm:'한지', ds:'결이 비치는 닥종이. 따뜻한 미색의 여백.',
+   c:['#e8e0d0','#d8ccb4','#c4b596'], dir:110, grain:0.7, rough:true},
+  {cat:'질감', type:'grad', nm:'녹슨 철', ds:'세월이 앉은 쇠. 적갈색의 거친 표면.',
+   c:['#2a1a14','#6b3a28','#a86450','#c98a5e'], dir:125, grain:0.85, magic:true, rough:true},
+  {cat:'질감', type:'grad', nm:'자갈', ds:'젖은 자갈밭. 차갑고 까슬한 회청색.',
+   c:['#3e4246','#646a6e','#8e9398'], dir:100, grain:0.92, rough:true},
+  {cat:'질감', type:'grad', nm:'벨벳 자정', ds:'깊은 남보라 벨벳. 부드럽고 묵직한 밤.',
+   c:['#100a24','#2a1c52','#4a3580'], dir:115, grain:0.35, magic:true},
+
+  // 그라데이션
+  {cat:'그라데이션', type:'grad', nm:'노팅힐 블루', ds:'위는 옅은 하늘, 아래로 깊어지는 데님. 그 카디건의 색.',
+   c:['#cdddee','#9bbcd8','#5a7da8','#33567e'], dir:90, grain:0.25},
+  {cat:'그라데이션', type:'grad', nm:'진짜 노을', ds:'해가 막 넘어간 5분. 주황에서 보라로.',
+   c:['#2b1a4a','#7a3b6e','#e0664f','#ffc06b'], dir:90, grain:0.25, magic:true},
+  {cat:'그라데이션', type:'grad', nm:'박명', ds:'해 뜨기 직전 가장 푸른 어둠.',
+   c:['#0b1437','#243a6b','#5a7bb0','#c7d4e6'], dir:90, grain:0.2},
+  {cat:'그라데이션', type:'grad', nm:'먼바다', ds:'수평선 너머의 깊이. 청록에서 감청으로.',
+   c:['#06243a','#0f5562','#3a9aa0','#bfe3dd'], dir:120, grain:0.3, magic:true},
+  {cat:'그라데이션', type:'grad', nm:'복숭아', ds:'한 입 베어 문 백도. 보송한 살굿빛.',
+   c:['#f5c7a9','#f59e8c','#ef7a93'], dir:90, grain:0.4},
+  {cat:'그라데이션', type:'grad', nm:'자두', ds:'겉은 자줏빛, 속은 붉은. 새콤한 깊이.',
+   c:['#3a1838','#7a2c5a','#c44b6e','#f0a0a0'], dir:120, grain:0.3, magic:true},
+  {cat:'그라데이션', type:'grad', nm:'청포도', ds:'햇빛 통과한 연둣빛 알맹이. 맑고 가벼운.',
+   c:['#dfe8b0','#b7cf7a','#8fb05a'], dir:110, grain:0.35},
+  {cat:'그라데이션', type:'grad', nm:'분홍 자정', ds:'위 분홍에서 아래 연보라로. 나카타니의 결.',
+   c:['#ffc8dd','#e8d4f0','#dde0f5'], dir:90, grain:0.2},
+  {cat:'그라데이션', type:'grad', nm:'묵상', ds:'거의 한 가지 색. 마음을 비우는 짙은 청록.',
+   c:['#16302e','#1f4742','#2d6058'], dir:90, grain:0.25, magic:true},
+];
+const CATS=['전체','단색','올해의 색','로파이','질감','그라데이션'];
+let curCat='전체';
+
+// ── 질감 ──
+let grainTile=null;
+function buildGrain(){ const s=160,t=document.createElement('canvas');t.width=s;t.height=s;
+  const tc=t.getContext('2d'),img=tc.createImageData(s,s);
+  for(let i=0;i<img.data.length;i+=4){const v=Math.random()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}
+  tc.putImageData(img,0,0);grainTile=t;}
+function grain(ctx,W,H,amt,mode){ if(!grainTile)buildGrain();
+  ctx.save();ctx.globalAlpha=amt;ctx.globalCompositeOperation=mode||'overlay';
+  ctx.fillStyle=ctx.createPattern(grainTile,'repeat');ctx.fillRect(0,0,W,H);ctx.restore();}
+
+// ── 메인 그리기 분기 ──
+function paint(ctx,W,H,w){
+  if(w.type==='solid'){ ctx.fillStyle=w.c; ctx.fillRect(0,0,W,H); return; }
+  if(w.type==='grad'){ paintGrad(ctx,W,H,w); return; }
+  if(w.type==='hill'){ paintHill(ctx,W,H,w); return; }
+  if(w.type==='windows'){ paintWindows(ctx,W,H,w); return; }
+  if(w.type==='estate'){ paintEstate(ctx,W,H,w); return; }
+}
+
+function paintGrad(ctx,W,H,w){
+  const rad=(w.dir||90)*Math.PI/180,cx=W/2,cy=H/2;
+  const len=Math.abs(W*Math.cos(rad))+Math.abs(H*Math.sin(rad));
+  const dx=Math.cos(rad)*len/2,dy=Math.sin(rad)*len/2;
+  const g=ctx.createLinearGradient(cx-dx,cy-dy,cx+dx,cy+dy);
+  const n=w.c.length; w.c.forEach((c,i)=>g.addColorStop(n===1?0:i/(n-1),c));
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(w.magic){ const mg=ctx.createLinearGradient(0,H*0.62,0,H);
+    mg.addColorStop(0,'rgba(0,0,0,0)');mg.addColorStop(1,'rgba(0,0,0,0.28)');
+    ctx.fillStyle=mg;ctx.fillRect(0,H*0.62,W,H*0.38);}
+  if(w.grain>0) grain(ctx,W,H,w.grain*0.14,'overlay');
+}
+
+// 새벽 언덕에서 내려다본 동네
+function paintHill(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  // 새벽 하늘 (위 짙은 남색 → 지평선 옅은 청보라)
+  const sky=ctx.createLinearGradient(0,0,0,H*0.62);
+  sky.addColorStop(0,'#0a1530'); sky.addColorStop(0.55,'#1d2c52'); sky.addColorStop(1,'#3a4a72');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*0.62);
+  // 멀리 도시 실루엣 + 창문 불빛 (지평선 부근)
+  const horizon=H*0.58;
+  for(let layer=0;layer<2;layer++){
+    const base=horizon - layer*H*0.03;
+    const alpha=layer===0?1:0.6;
+    let x=0;
+    while(x<W){
+      const bw=W*(0.04+rnd()*0.06), bh=H*(0.05+rnd()*0.12);
+      ctx.fillStyle=`rgba(${12+layer*8},${18+layer*10},${34+layer*12},${alpha})`;
+      ctx.fillRect(x,base-bh,bw,bh);
+      // 창문 불빛
+      const cols=Math.max(1,Math.floor(bw/8)), rows=Math.max(1,Math.floor(bh/10));
+      for(let cxn=0;cxn<cols;cxn++)for(let ry=0;ry<rows;ry++){
+        if(rnd()<0.22){ const warm=rnd()<0.7;
+          ctx.fillStyle=warm?`rgba(255,${190+rnd()*40|0},${110+rnd()*40|0},${0.7*alpha})`:`rgba(${150+rnd()*40|0},${200+rnd()*40|0},255,${0.6*alpha})`;
+          ctx.fillRect(x+cxn*8+2, base-bh+ry*10+2, 3.5, 4.5);
+        }
+      }
+      x+=bw+W*0.008;
+    }
+  }
+  // 앞쪽 어두운 땅(내려다보는 길)
+  const ground=ctx.createLinearGradient(0,horizon,0,H);
+  ground.addColorStop(0,'#1a1d28'); ground.addColorStop(1,'#0a0b10');
+  ctx.fillStyle=ground; ctx.fillRect(0,horizon-1,W,H-horizon+1);
+  // 가운데로 좁아지는 길(원근)
+  ctx.fillStyle='rgba(40,40,52,0.6)';
+  ctx.beginPath(); ctx.moveTo(W*0.42,horizon); ctx.lineTo(W*0.58,horizon);
+  ctx.lineTo(W*0.78,H); ctx.lineTo(W*0.22,H); ctx.closePath(); ctx.fill();
+  // 양옆 낮은 집들 실루엣
+  for(const side of [0,1]){
+    let y=horizon;
+    while(y<H){
+      const hh=H*(0.04+rnd()*0.05);
+      const ww=W*(0.10+rnd()*0.08);
+      const px=side===0? 0 : W-ww;
+      ctx.fillStyle='#0c0e15';
+      ctx.fillRect(px, y, ww, hh+2);
+      // 드문 창문
+      if(rnd()<0.5){ ctx.fillStyle='rgba(255,200,120,0.7)';
+        ctx.fillRect(px+ww*(side===0?0.6:0.2), y+hh*0.3, 4,5); }
+      y+=hh;
+    }
+  }
+  // 가로등 불빛 (왼쪽 위)
+  const lx=W*0.30, ly=H*0.40;
+  const glow=ctx.createRadialGradient(lx,ly,2,lx,ly,W*0.22);
+  glow.addColorStop(0,'rgba(255,230,170,0.9)'); glow.addColorStop(0.2,'rgba(255,215,150,0.4)');
+  glow.addColorStop(1,'rgba(255,210,140,0)');
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,240,200,1)'; ctx.beginPath(); ctx.arc(lx,ly,3,0,7); ctx.fill();
+  // 전봇대 + 전선 (왼쪽)
+  ctx.strokeStyle='rgba(0,0,0,0.75)'; ctx.lineWidth=Math.max(2,W*0.006);
+  ctx.beginPath(); ctx.moveTo(W*0.22,0); ctx.lineTo(W*0.22,H*0.55); ctx.stroke();
+  // 전선 여러 가닥 (하늘 가로지르기)
+  ctx.lineWidth=Math.max(1,W*0.0025); ctx.strokeStyle='rgba(0,0,0,0.55)';
+  for(let i=0;i<7;i++){
+    const y0=H*(0.18+rnd()*0.22);
+    ctx.beginPath(); ctx.moveTo(W*0.22,y0);
+    const sag=H*0.02+rnd()*H*0.03;
+    ctx.quadraticCurveTo(W*0.6, y0+sag, W, y0-H*0.05+rnd()*H*0.1);
+    ctx.stroke();
+  }
+  grain(ctx,W,H,0.12,'overlay');
+}
+
+// 밤의 창문 (불 켜진 격자)
+function paintWindows(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const cold=w.cold;
+  ctx.fillStyle=cold?'#1a2230':'#15171e'; ctx.fillRect(0,0,W,H);
+  // 건물 면 살짝 밝게
+  const wall=ctx.createLinearGradient(0,0,0,H);
+  wall.addColorStop(0,cold?'#28323f':'#202028'); wall.addColorStop(1,cold?'#161d28':'#14141a');
+  ctx.fillStyle=wall; ctx.fillRect(0,0,W,H);
+  // 창문 격자
+  const cols=7, rows=14;
+  const mx=W*0.06, my=H*0.05;
+  const gw=(W-mx*2)/cols, gh=(H-my*2)/rows;
+  const winW=gw*0.62, winH=gh*0.5;
+  for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
+    const x=mx+c*gw+(gw-winW)/2, y=my+r*gh+(gh-winH)/2;
+    const lit=rnd()<0.42;
+    if(lit){
+      const warm=rnd()<0.62;
+      let col;
+      if(warm) col=`rgb(255,${185+rnd()*45|0},${95+rnd()*50|0})`;
+      else col= cold?`rgb(${130+rnd()*50|0},${190+rnd()*50|0},255)`:`rgb(${150+rnd()*50|0},${215+rnd()*40|0},235)`;
+      // 빛 번짐
+      const gl=ctx.createRadialGradient(x+winW/2,y+winH/2,1,x+winW/2,y+winH/2,winW*1.1);
+      gl.addColorStop(0,col.replace('rgb','rgba').replace(')',',0.5)'));
+      gl.addColorStop(1,col.replace('rgb','rgba').replace(')',',0)'));
+      ctx.fillStyle=gl; ctx.fillRect(x-winW*0.5,y-winH*0.5,winW*2,winH*2);
+      ctx.fillStyle=col; ctx.fillRect(x,y,winW,winH);
+    } else {
+      ctx.fillStyle=cold?'rgba(20,28,40,0.9)':'rgba(14,14,20,0.9)';
+      ctx.fillRect(x,y,winW,winH);
+    }
+    // 창틀
+    ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1; ctx.strokeRect(x,y,winW,winH);
+  }
+  grain(ctx,W,H,cold?0.16:0.13,'overlay');
+}
+
+// 무지개 단지 (파스텔 칸칸)
+function paintEstate(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const palette=['#e87a6a','#e8a94d','#e8d65a','#88c08a','#6aa8c0','#c08aa8','#d8d0c0'];
+  ctx.fillStyle='#cfc8bc'; ctx.fillRect(0,0,W,H);
+  const cols=6, rows=12;
+  const gw=W/cols, gh=H/rows;
+  for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
+    ctx.fillStyle=palette[Math.floor(rnd()*palette.length)];
+    ctx.fillRect(c*gw, r*gh, gw, gh);
+    // 칸 안 창문
+    ctx.fillStyle='rgba(255,255,255,0.55)';
+    ctx.fillRect(c*gw+gw*0.18, r*gh+gh*0.25, gw*0.28, gh*0.45);
+    ctx.fillStyle='rgba(40,50,60,0.45)';
+    ctx.fillRect(c*gw+gw*0.56, r*gh+gh*0.25, gw*0.26, gh*0.45);
+    ctx.strokeStyle='rgba(0,0,0,0.12)'; ctx.lineWidth=1; ctx.strokeRect(c*gw,r*gh,gw,gh);
+  }
+  grain(ctx,W,H,0.1,'overlay');
+}
+
+// ── 갤러리 ──
+function renderGrid(){
+  const grid=$('#grid'); grid.innerHTML='';
+  WALLS.filter(w=>curCat==='전체'||w.cat===curCat).forEach(w=>{
+    const card=document.createElement('div'); card.className='card';
+    const cv=document.createElement('canvas'); card.appendChild(cv);
+    const meta=document.createElement('div'); meta.className='meta';
+    meta.innerHTML='<div class="nm">'+w.nm+'</div><div class="ds">'+w.ds+'</div>';
+    card.appendChild(meta); grid.appendChild(card);
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const rect=card.getBoundingClientRect();
+    cv.width=Math.max(2,rect.width)*dpr; cv.height=Math.max(2,rect.height)*dpr;
+    const cc=cv.getContext('2d'); cc.scale(dpr,dpr);
+    paint(cc, rect.width, rect.height, w);
+    card.addEventListener('click',()=>openModal(w));
+  });
+}
+function renderCats(){
+  const wrap=$('#cats'); wrap.innerHTML='';
+  CATS.forEach(c=>{ const b=document.createElement('div'); b.className='cat'+(c===curCat?' active':'');
+    b.textContent=c; b.addEventListener('click',()=>{curCat=c;renderCats();renderGrid();}); wrap.appendChild(b);});
+}
+
+let curWall=null;
+function openModal(w){ curWall=Object.assign({},w); $('#mName').textContent=w.nm; $('#mDesc').textContent=w.ds;
+  $('#mShuffle').style.display='none';
+  $('#modal').classList.add('show'); drawModal(); }
+function drawModal(){ const cv=$('#mCanvas'),r=$('#mPreview').getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,3); cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); paint(ctx,r.width,r.height,curWall); }
+$('#mClose').addEventListener('click',()=>$('#modal').classList.remove('show'));
+$('#mShuffle').addEventListener('click',()=>{ curWall.seed=Math.floor(Math.random()*99999); drawModal(); });
+$('#mSave').addEventListener('click',()=>{
+  const out=document.createElement('canvas'); out.width=1170; out.height=2532;
+  paint(out.getContext('2d'), out.width, out.height, curWall);
+  out.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+    a.download='물듦-'+curWall.nm+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); },'image/png');
+});
+function tick(){ const d=new Date();
+  $('#mClkT').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  const days=['일','월','화','수','목','금','토'];
+  $('#mClkD').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+days[d.getDay()]+'요일'; }
+
+buildGrain(); renderCats(); renderGrid(); tick(); setInterval(tick,10000);
+window.addEventListener('resize',()=>{ renderGrid(); if($('#modal').classList.contains('show')) drawModal(); });
+</script>
+</body>
+</html>
