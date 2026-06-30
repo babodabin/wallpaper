@@ -58,6 +58,36 @@
   .btn{flex:1;padding:14px;border-radius:13px;border:none;cursor:pointer;font-family:'Space Grotesk';font-size:15px;font-weight:600;}
   .btn.primary{background:#ece8f2;color:#0c0a10;}
   .btn.ghost{background:rgba(255,255,255,0.07);color:#ece8f2;border:1px solid var(--line);}
+  /* 만들기 카드 */
+  .card.mk{display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,0.04);border:1px dashed rgba(255,255,255,0.22);}
+  .card.mk .mkin{text-align:center;color:var(--dim);}
+  .card.mk .mkp{font-size:34px;font-weight:300;line-height:1;}
+  .card.mk .mkt{font-size:12px;margin-top:8px;letter-spacing:0.04em;}
+  .emptyhint{grid-column:1/-1;color:var(--dim);font-size:12.5px;line-height:1.6;
+    padding:24px 8px;text-align:center;}
+  /* 만들기 모달 */
+  #create{position:fixed;inset:0;z-index:60;background:rgba(8,6,12,0.95);backdrop-filter:blur(8px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;
+    padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:calc(env(safe-area-inset-bottom) + 24px);}
+  #create.show{display:flex;}
+  #cClose{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:18px;z-index:5;
+    width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.1);
+    color:#ece8f2;font-size:22px;cursor:pointer;}
+  #cPreview{position:relative;height:min(46vh,440px);aspect-ratio:9/19.5;border-radius:30px;
+    overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.06);}
+  #cPreview canvas{position:absolute;inset:0;width:100%;height:100%;}
+  #cClock{position:absolute;top:9%;left:0;right:0;text-align:center;pointer-events:none;color:rgba(255,255,255,0.94);}
+  #cClock .t{font-size:clamp(34px,8vw,46px);font-weight:500;line-height:1;}
+  #cClock .d{font-size:12px;margin-top:5px;opacity:0.9;}
+  #cControls{width:100%;max-width:340px;display:flex;flex-direction:column;gap:13px;}
+  .cRow{display:flex;align-items:center;gap:12px;}
+  .cLab{flex:0 0 36px;font-size:13px;color:var(--dim);}
+  .cSwatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .sw{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+  .sw.on{border-color:#ece8f2;}
+  #cStrength{flex:1;accent-color:#ece8f2;}
+  #cActions{display:flex;gap:10px;width:100%;max-width:340px;}
   .btn:active{transform:translateY(1px);}
   #mClose{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:18px;width:38px;height:38px;
     border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid var(--line);color:#fff;font-size:20px;cursor:pointer;}
@@ -82,8 +112,31 @@
   </div>
   <div id="mInfo"><div id="mName"></div><div id="mDesc"></div></div>
   <div id="mActions">
+    <button class="btn ghost" id="mDelete" style="display:none">삭제</button>
     <button class="btn ghost" id="mShuffle">다시 그리기</button>
     <button class="btn primary" id="mSave">이미지 저장</button>
+  </div>
+</div>
+
+<div id="create">
+  <button id="cClose">×</button>
+  <div id="cPreview"><canvas id="cCanvas"></canvas>
+    <div id="cClock"><div class="t" id="cClkT">9:41</div><div class="d" id="cClkD"></div></div>
+  </div>
+  <div id="cControls">
+    <div class="cRow"><span class="cLab">바탕</span>
+      <div id="cBase" class="cSwatches"></div>
+    </div>
+    <div class="cRow"><span class="cLab">유막</span>
+      <div id="cIrid" class="cSwatches"></div>
+    </div>
+    <div class="cRow"><span class="cLab">강도</span>
+      <input type="range" id="cStrength" min="30" max="160" value="100">
+    </div>
+  </div>
+  <div id="cActions">
+    <button class="btn ghost" id="cShuffle">다시 섞기</button>
+    <button class="btn primary" id="cSaveBg">내 배경에 저장</button>
   </div>
 </div>
 
@@ -105,6 +158,16 @@ const WALLS=[
    c:['#3a2c3a','#7e5667','#c89099','#e7c4c0'], dir:115, grain:0.3, magic:true},
   {cat:'올해의 색', type:'grad', nm:'안개 점토', ds:'비 갠 아침의 점토색. 단단하고 따뜻한 시작.',
    c:['#4a4039','#8a7a66','#c4ad94'], dir:100, grain:0.5},
+  {cat:'올해의 색', type:'oil', nm:'석유', ds:'검은 기름 위에 떠오른 무지갯빛 유막. 깊고 묵직한 광택.',
+   base:'#0a0908', strength:1.0, seed:7},
+
+  // 오일 (석유 유막)
+  {cat:'오일', type:'oil', nm:'유막', ds:'기름이 물 위에 번질 때의 무지갯빛. 은은하게.',
+   base:'#0a0908', strength:0.7, seed:21},
+  {cat:'오일', type:'oil', nm:'타르', ds:'짙은 검정 위 옅은 광택. 거의 가라앉은 어둠.',
+   base:'#060605', strength:0.9, irid:['#1a2440','#1d3a3a','#2a1d34'], seed:99},
+  {cat:'오일', type:'oil', nm:'심해유', ds:'짙은 청록빛 기름. 차갑고 깊은 유막.',
+   base:'#070b0c', strength:1.2, irid:['#1d4a4a','#16384a','#24404a','#1f2f3a'], seed:42},
 
   // 로파이 (lo-fi)
   {cat:'로파이', type:'grad', nm:'강아지 발바닥', ds:'말랑한 분홍 젤리. 따뜻하고 포근한 분홍베이지.',
@@ -152,8 +215,17 @@ const WALLS=[
   {cat:'그라데이션', type:'grad', nm:'묵상', ds:'거의 한 가지 색. 마음을 비우는 짙은 청록.',
    c:['#16302e','#1f4742','#2d6058'], dir:90, grain:0.25, magic:true},
 ];
-const CATS=['전체','단색','올해의 색','로파이','질감','그라데이션'];
+const CATS=['전체','내 배경','단색','올해의 색','오일','로파이','질감','그라데이션'];
 let curCat='전체';
+
+// ── 내 배경 (localStorage 저장) ──
+const MYKEY='muldeum_mybg_v1';
+let MYBG=[];
+function loadMyBg(){ try{ MYBG=JSON.parse(localStorage.getItem(MYKEY)||'[]'); }catch(e){ MYBG=[]; } }
+function saveMyBg(){ try{ localStorage.setItem(MYKEY, JSON.stringify(MYBG)); }catch(e){} }
+loadMyBg();
+// 전체 목록 = 내 배경 + 기본
+function allWalls(){ return MYBG.concat(WALLS); }
 
 // ── 질감 ──
 let grainTile=null;
@@ -172,7 +244,39 @@ function paint(ctx,W,H,w){
   if(w.type==='hill'){ paintHill(ctx,W,H,w); return; }
   if(w.type==='windows'){ paintWindows(ctx,W,H,w); return; }
   if(w.type==='estate'){ paintEstate(ctx,W,H,w); return; }
+  if(w.type==='oil'){ paintOil(ctx,W,H,w); return; }
 }
+
+// 석유 유막 — 검은 바탕에 무지갯빛 기름 얼룩 (띠 없이 불규칙)
+const OIL_IRID=['#3a1f4a','#1f2f5a','#1d4a4a','#4a3a1d','#3a1d2f','#243a52','#402848'];
+function paintOil(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const base=w.base||'#0a0908';
+  const strength=(w.strength!=null?w.strength:1.0);
+  ctx.fillStyle=base; ctx.fillRect(0,0,W,H);
+  // 유막색 풀: 지정 없으면 기본 무지개
+  const pool=w.irid||OIL_IRID;
+  const blobs=Math.round(6+rnd()*3);
+  for(let i=0;i<blobs;i++){
+    const cx=rnd()*W, cy=rnd()*H;
+    const r=(0.18+rnd()*0.32)*Math.max(W,H);
+    const col=pool[Math.floor(rnd()*pool.length)];
+    const a=(0.35+rnd()*0.55)*strength;
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+    g.addColorStop(0, hexA(col,a));
+    g.addColorStop(0.6, hexA(col,a*0.35));
+    g.addColorStop(1, hexA(col,0));
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  // 바닥 어둡게 (시계 가독성)
+  const mg=ctx.createLinearGradient(0,H*0.6,0,H);
+  mg.addColorStop(0,'rgba(0,0,0,0)'); mg.addColorStop(1,'rgba(0,0,0,0.32)');
+  ctx.fillStyle=mg; ctx.fillRect(0,H*0.6,W,H*0.4);
+  grain(ctx,W,H,0.08,'overlay');
+}
+function hexA(hex,a){ hex=hex.replace('#',''); const r=parseInt(hex.slice(0,2),16),
+  gg=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  return 'rgba('+r+','+gg+','+b+','+Math.max(0,Math.min(1,a)).toFixed(3)+')'; }
 
 function paintGrad(ctx,W,H,w){
   const rad=(w.dir||90)*Math.PI/180,cx=W/2,cy=H/2;
@@ -321,7 +425,23 @@ function paintEstate(ctx,W,H,w){
 // ── 갤러리 ──
 function renderGrid(){
   const grid=$('#grid'); grid.innerHTML='';
-  WALLS.filter(w=>curCat==='전체'||w.cat===curCat).forEach(w=>{
+  // 내 배경 / 전체 화면 맨 앞에 만들기 카드
+  if(curCat==='내 배경'||curCat==='전체'){
+    const mk=document.createElement('div'); mk.className='card mk';
+    mk.innerHTML='<div class="mkin"><div class="mkp">+</div><div class="mkt">내가 만들기</div></div>';
+    mk.addEventListener('click', openCreate); grid.appendChild(mk);
+  }
+  const list = allWalls().filter(w=>{
+    if(curCat==='전체') return true;
+    if(curCat==='내 배경') return w.mine;
+    return w.cat===curCat;
+  });
+  if(curCat==='내 배경' && list.length===0){
+    const e=document.createElement('div'); e.className='emptyhint';
+    e.textContent='아직 만든 배경이 없어요. + 내가 만들기로 첫 배경을 만들어보세요.';
+    grid.appendChild(e);
+  }
+  list.forEach(w=>{
     const card=document.createElement('div'); card.className='card';
     const cv=document.createElement('canvas'); card.appendChild(cv);
     const meta=document.createElement('div'); meta.className='meta';
@@ -344,7 +464,14 @@ function renderCats(){
 let curWall=null;
 function openModal(w){ curWall=Object.assign({},w); $('#mName').textContent=w.nm; $('#mDesc').textContent=w.ds;
   $('#mShuffle').style.display='none';
+  $('#mDelete').style.display = w.mine ? '' : 'none';
   $('#modal').classList.add('show'); drawModal(); }
+$('#mDelete').addEventListener('click',()=>{
+  if(!curWall||!curWall.mine) return;
+  const i=MYBG.findIndex(b=>b.seed===curWall.seed && b.nm===curWall.nm);
+  if(i>-1){ MYBG.splice(i,1); saveMyBg(); }
+  $('#modal').classList.remove('show'); renderGrid();
+});
 function drawModal(){ const cv=$('#mCanvas'),r=$('#mPreview').getBoundingClientRect();
   const dpr=Math.min(window.devicePixelRatio||1,3); cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); paint(ctx,r.width,r.height,curWall); }
@@ -357,12 +484,66 @@ $('#mSave').addEventListener('click',()=>{
     a.download='물듦-'+curWall.nm+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); },'image/png');
 });
 function tick(){ const d=new Date();
-  $('#mClkT').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  const t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
   const days=['일','월','화','수','목','금','토'];
-  $('#mClkD').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+days[d.getDay()]+'요일'; }
+  const ds=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+days[d.getDay()]+'요일';
+  $('#mClkT').textContent=t; $('#mClkD').textContent=ds;
+  const ct=$('#cClkT'); if(ct){ ct.textContent=t; $('#cClkD').textContent=ds; }
+}
+
+// ── 내가 만들기 ──
+const BASE_OPTS=[
+  {nm:'검정', c:'#0a0908'},
+  {nm:'짙은 갈색', c:'#120c08'},
+  {nm:'짙은 청록', c:'#070d0e'},
+  {nm:'먹빛', c:'#0d0d12'},
+];
+const IRID_OPTS=[
+  {nm:'무지개', c:null},
+  {nm:'보라·남색', c:['#3a1d4a','#1f2f5a','#2a1d52','#402848']},
+  {nm:'청록', c:['#1d4a4a','#16384a','#24404a','#1f5a52']},
+  {nm:'호박·금', c:['#4a3a1d','#5a4424','#3a2c14','#4a3520']},
+];
+let cState={base:'#0a0908', irid:null, strength:1.0, seed:7};
+
+function buildSwatches(){
+  const bw=$('#cBase'); bw.innerHTML='';
+  BASE_OPTS.forEach(o=>{ const s=document.createElement('div');
+    s.className='sw'+(o.c===cState.base?' on':''); s.style.background=o.c; s.title=o.nm;
+    s.addEventListener('click',()=>{ cState.base=o.c; buildSwatches(); drawCreate(); }); bw.appendChild(s); });
+  const iw=$('#cIrid'); iw.innerHTML='';
+  IRID_OPTS.forEach(o=>{ const s=document.createElement('div');
+    const on=(JSON.stringify(o.c)===JSON.stringify(cState.irid));
+    s.className='sw'+(on?' on':'');
+    s.style.background = o.c ? 'linear-gradient(135deg,'+o.c.slice(0,3).join(',')+')'
+                            : 'conic-gradient(#3a1f4a,#1f2f5a,#1d4a4a,#4a3a1d,#3a1d2f,#3a1f4a)';
+    s.title=o.nm;
+    s.addEventListener('click',()=>{ cState.irid=o.c; buildSwatches(); drawCreate(); }); iw.appendChild(s); });
+}
+function drawCreate(){ const cv=$('#cCanvas'),r=$('#cPreview').getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,3); cv.width=r.width*dpr; cv.height=r.height*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  paintOil(ctx,r.width,r.height,{base:cState.base, irid:cState.irid, strength:cState.strength, seed:cState.seed});
+}
+function openCreate(){ cState={base:'#0a0908', irid:null, strength:1.0, seed:Math.floor(Math.random()*99999)};
+  $('#cStrength').value=100; buildSwatches(); $('#create').classList.add('show'); drawCreate(); }
+$('#cClose').addEventListener('click',()=>$('#create').classList.remove('show'));
+$('#cShuffle').addEventListener('click',()=>{ cState.seed=Math.floor(Math.random()*99999); drawCreate(); });
+$('#cStrength').addEventListener('input',e=>{ cState.strength=e.target.value/100; drawCreate(); });
+$('#cSaveBg').addEventListener('click',()=>{
+  const n=MYBG.length+1;
+  const bg={mine:true, cat:'내 배경', type:'oil', nm:'내 유막 '+n,
+    ds:'직접 만든 석유 유막.', base:cState.base, irid:cState.irid,
+    strength:cState.strength, seed:cState.seed};
+  MYBG.unshift(bg); saveMyBg();
+  $('#create').classList.remove('show');
+  curCat='내 배경'; renderCats(); renderGrid();
+});
 
 buildGrain(); renderCats(); renderGrid(); tick(); setInterval(tick,10000);
-window.addEventListener('resize',()=>{ renderGrid(); if($('#modal').classList.contains('show')) drawModal(); });
+window.addEventListener('resize',()=>{ renderGrid();
+  if($('#modal').classList.contains('show')) drawModal();
+  if($('#create').classList.contains('show')) drawCreate(); });
 </script>
 </body>
 </html>
