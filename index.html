@@ -214,8 +214,14 @@ const WALLS=[
    c:['#ffc8dd','#e8d4f0','#dde0f5'], dir:90, grain:0.2},
   {cat:'그라데이션', type:'grad', nm:'묵상', ds:'거의 한 가지 색. 마음을 비우는 짙은 청록.',
    c:['#16302e','#1f4742','#2d6058'], dir:90, grain:0.25, magic:true},
+
+  // 장면 — 색이 아니라 하나의 분위기를 생성
+  {cat:'장면', type:'rainWindow', nm:'비 오는 창', ds:'유리에 맺힌 비와 멀리 번지는 도시 불빛.', seed:31415},
+  {cat:'장면', type:'moonSea', nm:'달빛 바다', ds:'짙은 바다 위로 길게 흘러내리는 달빛.', seed:27182},
+  {cat:'장면', type:'quietRoom', nm:'늦은 오후의 방', ds:'커튼 사이로 기울어진 빛이 들어오는 조용한 방.', seed:16180},
+  {cat:'장면', type:'mistMountain', nm:'안개 산', ds:'겹겹이 사라지는 능선과 희미한 새벽빛.', seed:11235},
 ];
-const CATS=['전체','내 배경','단색','올해의 색','오일','로파이','질감','그라데이션'];
+const CATS=['전체','내 배경','장면','단색','올해의 색','오일','로파이','질감','그라데이션'];
 let curCat='전체';
 
 // ── 내 배경 (localStorage 저장) ──
@@ -245,6 +251,10 @@ function paint(ctx,W,H,w){
   if(w.type==='windows'){ paintWindows(ctx,W,H,w); return; }
   if(w.type==='estate'){ paintEstate(ctx,W,H,w); return; }
   if(w.type==='oil'){ paintOil(ctx,W,H,w); return; }
+  if(w.type==='rainWindow'){ paintRainWindow(ctx,W,H,w); return; }
+  if(w.type==='moonSea'){ paintMoonSea(ctx,W,H,w); return; }
+  if(w.type==='quietRoom'){ paintQuietRoom(ctx,W,H,w); return; }
+  if(w.type==='mistMountain'){ paintMistMountain(ctx,W,H,w); return; }
 }
 
 // 석유 유막 — 검은 바탕에 무지갯빛 기름 얼룩 (띠 없이 불규칙)
@@ -277,6 +287,64 @@ function paintOil(ctx,W,H,w){
 function hexA(hex,a){ hex=hex.replace('#',''); const r=parseInt(hex.slice(0,2),16),
   gg=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
   return 'rgba('+r+','+gg+','+b+','+Math.max(0,Math.min(1,a)).toFixed(3)+')'; }
+
+
+// ── 장면 생성기 ──
+function paintRainWindow(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#101827'); bg.addColorStop(0.55,'#182536'); bg.addColorStop(1,'#090d14');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<18;i++){
+    const x=rnd()*W,y=H*(0.28+rnd()*0.58),r=W*(0.025+rnd()*0.07);
+    const col=rnd()<0.58?'255,184,92':'104,174,220';
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,`rgba(${col},${0.42+rnd()*0.25})`); g.addColorStop(1,`rgba(${col},0)`);
+    ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  ctx.lineCap='round';
+  for(let i=0;i<145;i++){
+    const x=rnd()*W,y=rnd()*H,len=H*(0.006+rnd()*0.04),a=0.08+rnd()*0.28;
+    ctx.strokeStyle=`rgba(220,235,245,${a})`; ctx.lineWidth=Math.max(0.7,W*(0.001+rnd()*0.0023));
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+rnd()*2,y+len); ctx.stroke();
+  }
+  grain(ctx,W,H,0.07,'overlay');
+}
+function paintMoonSea(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const sky=ctx.createLinearGradient(0,0,0,H*0.58);
+  sky.addColorStop(0,'#070b1d'); sky.addColorStop(0.65,'#111b37'); sky.addColorStop(1,'#26365a');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*0.58);
+  const sea=ctx.createLinearGradient(0,H*0.53,0,H); sea.addColorStop(0,'#12283d'); sea.addColorStop(1,'#051018');
+  ctx.fillStyle=sea; ctx.fillRect(0,H*0.53,W,H*0.47);
+  const mx=W*(0.64+rnd()*0.08),my=H*(0.18+rnd()*0.05),mr=W*0.075;
+  const glow=ctx.createRadialGradient(mx,my,mr*0.2,mx,my,mr*4.2); glow.addColorStop(0,'rgba(255,245,210,0.52)'); glow.addColorStop(1,'rgba(255,245,210,0)');
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,H*0.55); ctx.fillStyle='#f6edcf'; ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fill();
+  for(let i=0;i<34;i++){ const yy=H*(0.57+i/50); if(yy>H)break; const spread=(yy-H*0.55)*0.32,cx=mx+(rnd()-.5)*spread; const ww=W*(0.04+rnd()*0.12)*(1+i/30); ctx.fillStyle=`rgba(247,235,194,${0.18*(1-i/45)})`; ctx.fillRect(cx-ww/2,yy,ww,Math.max(1,H*0.0025)); }
+  ctx.strokeStyle='rgba(180,215,230,0.12)'; ctx.lineWidth=1;
+  for(let i=0;i<36;i++){ const y=H*(0.55+rnd()*0.43),x=rnd()*W,ww=W*(0.05+rnd()*0.18); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x+ww/2,y-2+rnd()*4,x+ww,y); ctx.stroke(); }
+  grain(ctx,W,H,0.055,'overlay');
+}
+function paintQuietRoom(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const wall=ctx.createLinearGradient(0,0,W,H); wall.addColorStop(0,'#5a4a3e'); wall.addColorStop(1,'#2a2524');
+  ctx.fillStyle=wall; ctx.fillRect(0,0,W,H*0.76); ctx.fillStyle='#201d1c'; ctx.fillRect(0,H*0.76,W,H*0.24);
+  const wx=W*0.12,wy=H*0.12,ww=W*0.34,wh=H*0.44; ctx.fillStyle='#1b2224'; ctx.fillRect(wx,wy,ww,wh);
+  const sun=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh); sun.addColorStop(0,'#f5d9a4'); sun.addColorStop(1,'#9eb4ad'); ctx.fillStyle=sun; ctx.fillRect(wx+4,wy+4,ww-8,wh-8);
+  ctx.strokeStyle='rgba(40,35,30,0.75)'; ctx.lineWidth=Math.max(2,W*0.006); ctx.beginPath(); ctx.moveTo(wx+ww/2,wy); ctx.lineTo(wx+ww/2,wy+wh); ctx.moveTo(wx,wy+wh*0.53); ctx.lineTo(wx+ww,wy+wh*0.53); ctx.stroke();
+  ctx.save(); ctx.globalCompositeOperation='screen'; const beam=ctx.createLinearGradient(W*0.18,H*0.28,W*0.82,H*0.9); beam.addColorStop(0,'rgba(255,223,160,0.34)'); beam.addColorStop(1,'rgba(255,200,120,0.02)'); ctx.fillStyle=beam; ctx.beginPath(); ctx.moveTo(wx+ww*0.6,wy+wh); ctx.lineTo(wx+ww,wy+wh); ctx.lineTo(W*0.92,H); ctx.lineTo(W*0.38,H); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#171515'; ctx.fillRect(W*0.57,H*0.66,W*0.27,H*0.12); ctx.fillRect(W*0.61,H*0.78,W*0.035,H*0.16); ctx.fillRect(W*0.78,H*0.78,W*0.035,H*0.16);
+  for(let i=0;i<34;i++){ const x=W*(0.3+rnd()*0.58),y=H*(0.34+rnd()*0.52),r=0.5+rnd()*1.4; ctx.fillStyle=`rgba(255,235,190,${0.05+rnd()*0.16})`; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+  grain(ctx,W,H,0.075,'overlay');
+}
+function paintMistMountain(ctx,W,H,w){
+  const rnd=mulberry(w.seed||1);
+  const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#b9c5c7'); sky.addColorStop(0.42,'#8d9ea3'); sky.addColorStop(1,'#536367'); ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  function ridge(baseY,amp,col,alpha,step){ ctx.fillStyle=col; ctx.globalAlpha=alpha; ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(0,baseY); for(let x=0;x<=W;x+=step){ctx.lineTo(x,baseY-amp*(0.25+rnd()*0.75));} ctx.lineTo(W,H); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
+  ridge(H*0.56,H*0.11,'#415257',0.46,W*0.11); ridge(H*0.68,H*0.13,'#334449',0.62,W*0.09); ridge(H*0.82,H*0.17,'#24353a',0.86,W*0.08);
+  for(let i=0;i<6;i++){ const y=H*(0.42+i*0.075),g=ctx.createLinearGradient(0,y-H*0.07,0,y+H*0.07); g.addColorStop(0,'rgba(225,235,235,0)'); g.addColorStop(.5,`rgba(225,235,235,${0.08+0.03*i})`); g.addColorStop(1,'rgba(225,235,235,0)'); ctx.fillStyle=g; ctx.fillRect(0,y-H*0.08,W,H*0.16); }
+  const light=ctx.createRadialGradient(W*0.74,H*0.18,0,W*0.74,H*0.18,W*0.42); light.addColorStop(0,'rgba(245,242,220,0.24)'); light.addColorStop(1,'rgba(245,242,220,0)'); ctx.fillStyle=light; ctx.fillRect(0,0,W,H*0.65); grain(ctx,W,H,0.06,'overlay');
+}
 
 function paintGrad(ctx,W,H,w){
   const rad=(w.dir||90)*Math.PI/180,cx=W/2,cy=H/2;
@@ -463,7 +531,7 @@ function renderCats(){
 
 let curWall=null;
 function openModal(w){ curWall=Object.assign({},w); $('#mName').textContent=w.nm; $('#mDesc').textContent=w.ds;
-  $('#mShuffle').style.display='none';
+  $('#mShuffle').style.display = ['rainWindow','moonSea','quietRoom','mistMountain','oil'].includes(w.type) ? '' : 'none';
   $('#mDelete').style.display = w.mine ? '' : 'none';
   $('#modal').classList.add('show'); drawModal(); }
 $('#mDelete').addEventListener('click',()=>{
